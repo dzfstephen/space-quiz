@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Exploration Quiz</title>
+<style>
+:root{
+  --bg:#f3f5fb;--card:#fff;--text:#1b2033;--muted:#667;--border:#dfe3f0;
+  --accent:#5b5bf0;--good:#1faa59;--good-bg:#dcf7e8;--bad:#e5384f;--bad-bg:#fde2e6;
+  --shadow:0 10px 40px rgba(40,50,120,.12);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b0e1c;--card:#151a30;--text:#e8ebf8;--muted:#9aa3c7;--border:#2a3157;
+  --accent:#8a8aff;--good:#3fd582;--good-bg:#12372a;--bad:#ff6178;--bad-bg:#3d1a24;--shadow:0 10px 40px rgba(0,0,0,.5)}
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:32px 16px;
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);
+  background:radial-gradient(circle at 20% 0,rgba(91,91,240,.18),transparent 45%),var(--bg)}
+main{width:100%;max-width:440px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.hud{--hud-bg:#0d1630;--hud-fg:#7dffb5;--hud-dim:#9fb4e6;--hud-line:#2b3d73;
+  background:var(--hud-bg);border:1px solid var(--hud-line);border-radius:12px;padding:12px 14px 14px;margin-bottom:22px;
+  font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  box-shadow:inset 0 0 0 1px rgba(125,255,181,.06),0 0 18px rgba(125,255,181,.08);position:relative;overflow:hidden}
+.hud::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:10px}
+.cell{display:flex;flex-direction:column;gap:2px}
+.cell small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--hud-dim)}
+.cell span,.cell b{font-size:18px;font-weight:700;color:var(--hud-fg);letter-spacing:.06em;text-shadow:0 0 8px rgba(125,255,181,.45);font-variant-numeric:tabular-nums}
+.cell.r{text-align:right}
+.bar{height:10px;background:#16224a;border:1px solid var(--hud-line);border-radius:3px;overflow:hidden;
+  background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--hud-line) calc(10% - 1px) 10%)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2fd7ff,#7dffb5);box-shadow:0 0 10px rgba(125,255,181,.6);transition:width .5s ease}
+.q{font-size:17px;font-weight:600;margin:0 0 16px;animation:in .35s ease}
+.opts{display:grid;gap:10px}
+.opt{font:inherit;text-align:left;padding:12px 14px;border:2px solid var(--border);border-radius:12px;background:transparent;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt:disabled{cursor:default}
+.opt.correct{border-color:var(--good);background:var(--good-bg);animation:pop .45s}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg);animation:shake .45s}
+.opt.dim{opacity:.55}
+.fb{min-height:22px;margin:14px 0 0;font-weight:600}
+.fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
+.next{margin-top:12px;width:100%;font:inherit;font-weight:600;padding:12px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer;visibility:hidden}
+.next.show{visibility:visible;animation:in .3s}
+.next:hover{filter:brightness(1.08)}
+.res{text-align:center;animation:in .4s}
+.emoji{font-size:72px;animation:pop .7s}
+.big{font-size:36px;font-weight:700;margin:6px 0}
+[hidden]{display:none!important}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes pop{0%{transform:scale(.94)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>🚀 Space Quiz</h1>
+  <p class="sub">Test your knowledge of space exploration.</p>
+  <section id="quiz">
+    <div class="hud">
+      <div class="top">
+        <div class="cell"><small>Sequence</small><span id="count" aria-label="Question 1 of 10">01 / 10</span></div>
+        <div class="cell r"><small>Score</small><b id="score" aria-label="Score">0</b></div>
+      </div>
+      <div class="bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" id="barwrap"><i id="bar"></i></div>
+    </div>
+    <p class="q" id="q"></p>
+    <div class="opts" id="opts"></div>
+    <p class="fb" id="fb" aria-live="polite"></p>
+    <button class="next" id="next">Next</button>
+  </section>
+  <section class="res" id="res" hidden>
+    <div class="emoji" id="emoji"></div>
+    <div class="big" id="final"></div>
+    <p id="msg" class="sub"></p>
+    <button class="next show" id="again">Play again</button>
+  </section>
+</main>
+<script>
+const Q=[
+["Who was the first human in space?",["Neil Armstrong","Yuri Gagarin","Alan Shepard","Buzz Aldrin"],1],
+["Which mission first landed humans on the Moon?",["Apollo 8","Apollo 11","Apollo 13","Gemini 4"],1],
+["What was the first artificial satellite?",["Explorer 1","Vostok 1","Sputnik 1","Telstar"],2],
+["Which planet has rovers named Curiosity and Perseverance?",["Venus","Mars","Mercury","Jupiter"],1],
+["Which probe was the first to leave the heliosphere into interstellar space?",["Voyager 1","Pioneer 10","New Horizons","Galileo"],0],
+["What is the name of the telescope launched in 2021 to observe in infrared?",["Hubble","Kepler","James Webb","Spitzer"],2],
+["Which dwarf planet did New Horizons fly past in 2015?",["Ceres","Eris","Pluto","Haumea"],2],
+["Which space station has been continuously crewed since 2000?",["Mir","Skylab","Tiangong","ISS"],3],
+["Who was the first woman in space?",["Sally Ride","Valentina Tereshkova","Mae Jemison","Peggy Whitson"],1],
+["Which spacecraft first orbited and landed on a comet (2014)?",["Rosetta/Philae","Dawn","Stardust","Hayabusa"],0]
+];
+const $=id=>document.getElementById(id);
+let i,score,locked;
+function start(){i=0;score=0;$('res').hidden=true;$('quiz').hidden=false;show()}
+function show(){
+  locked=false;const [t,o]=Q[i];
+  const p=n=>String(n).padStart(2,'0');
+  $('count').textContent=`${p(i+1)} / ${p(Q.length)}`;
+  $('count').setAttribute('aria-label',`Question ${i+1} of ${Q.length}`);
+  $('score').textContent=score;
+  $('bar').style.width=(i/Q.length*100)+'%';
+  $('barwrap').setAttribute('aria-valuenow',i);
+  $('q').textContent=t;$('q').style.animation='none';void $('q').offsetWidth;$('q').style.animation='';
+  $('fb').textContent='';$('fb').className='fb';
+  $('next').classList.remove('show');
+  $('next').textContent=i===Q.length-1?'See results':'Next';
+  $('opts').replaceChildren(...o.map((s,k)=>{const b=document.createElement('button');b.className='opt';b.textContent=s;b.onclick=()=>pick(k);return b}));
+    if(i>0)$('opts').firstChild.focus();
+}
+function pick(k){
+  if(locked)return;locked=true;
+  const ans=Q[i][2],bs=[...$('opts').children];
+  bs.forEach((b,n)=>{b.disabled=true;if(n!==k&&n!==ans)b.classList.add('dim')});
+  if(k===ans){score++;bs[k].classList.add('correct');$('fb').textContent='✅ Correct!';$('fb').classList.add('good')}
+  else{bs[k].classList.add('wrong');bs[ans].classList.add('correct');$('fb').textContent='❌ Not quite — the answer is '+Q[i][1][ans];$('fb').classList.add('bad')}
+  $('score').textContent=score;
+  $('bar').style.width=((i+1)/Q.length*100)+'%';
+  $('next').classList.add('show');$('next').focus();
+}
+$('next').onclick=()=>{i++;i<Q.length?show():finish()};
+$('again').onclick=start;
+function finish(){
+  $('quiz').hidden=true;$('res').hidden=false;
+  const r=[[10,'🏆','Mission commander! Flawless.'],[8,'🚀','Stellar work — ready for launch.'],[6,'🌟','Solid orbit. Keep exploring!'],[4,'🌍','Still in low Earth orbit. Try again!'],[0,'☄️','Houston, we have a problem. Give it another go!']].find(x=>score>=x[0]);
+  $('emoji').textContent=r[1];$('final').textContent=`${score} / ${Q.length}`;$('msg').textContent=r[2];$('again').focus();
+}
+start();
+</script>
+</body>
+</html>
